@@ -1,0 +1,19 @@
+{
+  "name": "flicke-project",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "type-check": "turbo run type-check",
+    "db:generate": "pnpm --filter @flicke/server prisma:generate",
+    "db:migrate": "pnpm --filter @flicke/server prisma:migrate",
+    "db:studio": "pnpm --filter @flicke/server prisma:studio"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0"
+  }
+}

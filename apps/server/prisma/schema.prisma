@@ -1,0 +1,173 @@
+// ===========================================
+// Flicke Database Schema
+// ===========================================
+// This Prisma schema defines all database models
+// and is synchronized with TypeScript types in shared-types
+// ===========================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// -------------------- User Model --------------------
+
+model User {
+  id          String   @id @default(uuid())
+  username    String   @unique
+  email       String   @unique
+  password    String
+  avatarUrl   String?
+  isBanned    Boolean  @default(false)
+  trustScore  Int      @default(0)
+  trustLevel  String   @default("NEW") // NEW, TRUSTED, VERIFIED, CREATOR
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  flicks             Flick[]
+  reports            Report[]        @relation("ReportedBy")
+  resolvedReports    Report[]        @relation("ResolvedBy")
+  appreciations      Appreciation[]
+  wellbeingSessions  WellbeingSession[]
+  wellbeingSettings  WellbeingSettings?
+
+  @@index([username])
+  @@index([email])
+  @@index([isBanned])
+}
+
+// -------------------- Flick (Video) Model --------------------
+
+model Flick {
+  id                String   @id @default(uuid())
+  title             String
+  description       String?
+  videoUrl          String
+  thumbnailUrl      String?
+  category          String   @default("GENERAL") // FOOD, KIDS, FAMILY, LGBTQ, HELP, GENERAL
+  isSafe            Boolean  @default(false) // Must be approved manually or by AI
+  viewCount         Int      @default(0)
+  appreciationCount Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  creator       User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorId     String
+  reports       Report[]
+  appreciations Appreciation[]
+
+  @@index([category])
+  @@index([isSafe])
+  @@index([creatorId])
+  @@index([createdAt])
+}
+
+// -------------------- Report Model --------------------
+
+model Report {
+  id          String    @id @default(uuid())
+  reason      String
+  details     String?
+  status      String    @default("PENDING") // PENDING, RESOLVED, REJECTED
+  adminNotes  String?
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  // Relations
+  flick       Flick   @relation(fields: [flickId], references: [id], onDelete: Cascade)
+  flickId     String
+  user        User    @relation("ReportedBy", fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  resolvedBy  User?   @relation("ResolvedBy", fields: [resolvedById], references: [id])
+  resolvedById String?
+
+  @@index([status])
+  @@index([flickId])
+  @@index([userId])
+}
+
+// -------------------- Appreciation Model --------------------
+
+model Appreciation {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  // Relations
+  flick     Flick  @relation(fields: [flickId], references: [id], onDelete: Cascade)
+  flickId   String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+
+  @@unique([flickId, userId]) // One appreciation per user per flick
+  @@index([flickId])
+  @@index([userId])
+}
+
+// -------------------- Wellbeing Models --------------------
+
+model WellbeingSession {
+  id             String    @id @default(uuid())
+  startTime      DateTime  @default(now())
+  endTime        DateTime?
+  totalWatchTime Int       @default(0) // in seconds
+  flicksWatched  Int       @default(0)
+  breaksTaken    Int       @default(0)
+
+  // Relations
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@index([userId])
+  @@index([startTime])
+}
+
+model WellbeingSettings {
+  id               String  @id @default(uuid())
+  reminderInterval Int     @default(30) // minutes
+  dailyLimit       Int?    // minutes, null = no limit
+  isEnabled        Boolean @default(true)
+
+  // Relations
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @unique
+
+  @@index([userId])
+}
+
+// -------------------- SafeSpace Resources --------------------
+
+model SafeSpaceResource {
+  id          String  @id @default(uuid())
+  title       String
+  description String
+  category    String  // CRISIS, SUPPORT, INFORMATION, COMMUNITY
+  url         String?
+  phoneNumber String?
+  isEmergency Boolean @default(false)
+  countryCode String  @default("IL")
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  @@index([category])
+  @@index([countryCode])
+  @@index([isEmergency])
+}
+
+// -------------------- Refresh Token Model --------------------
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+}
