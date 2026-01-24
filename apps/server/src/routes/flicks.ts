@@ -1,15 +1,21 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
-import type { 
-  ApiResponse, 
-  PaginatedResponse, 
-  Flick, 
+import type {
+  ApiResponse,
+  PaginatedResponse,
+  Flick,
   FlickFeedItem,
   FlickCategory,
   isFlickCategory,
 } from '@flicke/shared-types';
+
+/** Prisma Flick with creator (username, avatarUrl) for feed query */
+type FlickWithCreatorForFeed = Prisma.FlickGetPayload<{
+  include: { creator: { select: { username: true; avatarUrl: true } } };
+}>;
 
 const VALID_CATEGORIES: FlickCategory[] = ['FOOD', 'KIDS', 'FAMILY', 'LGBTQ', 'HELP', 'GENERAL'];
 
@@ -56,7 +62,7 @@ export async function flickRoutes(server: FastifyInstance): Promise<void> {
       prisma.flick.count({ where }),
     ]);
 
-    const feedItems: FlickFeedItem[] = flicks.map((flick) => ({
+    const feedItems: FlickFeedItem[] = flicks.map((flick: FlickWithCreatorForFeed) => ({
       id: flick.id,
       title: flick.title,
       videoUrl: flick.videoUrl,
