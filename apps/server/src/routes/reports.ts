@@ -4,6 +4,19 @@ import { prisma } from '../lib/prisma.js';
 import { authenticate } from '../middleware/auth.js';
 import type { ApiResponse, Report, ReportStatus } from '@flicke/shared-types';
 
+/** Shape of report from prisma.report.findMany */
+interface ReportRow {
+  id: string;
+  flickId: string;
+  userId: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  resolvedAt: Date | null;
+  resolvedById: string | null;
+  createdAt: Date;
+}
+
 const createReportSchema = z.object({
   flickId: z.string().uuid(),
   reason: z.string().min(5).max(500),
@@ -88,7 +101,7 @@ export async function reportRoutes(server: FastifyInstance): Promise<void> {
 
     const response: ApiResponse<Report[]> = {
       success: true,
-      data: reports.map((report) => ({
+      data: reports.map((report: ReportRow) => ({
         id: report.id,
         flickId: report.flickId,
         userId: report.userId,
