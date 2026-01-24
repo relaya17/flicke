@@ -10,6 +10,7 @@
     "type-check": "turbo run type-check",
     "db:generate": "pnpm --filter @flicke/server prisma:generate",
     "db:migrate": "pnpm --filter @flicke/server prisma:migrate",
+    "db:deploy": "pnpm --filter @flicke/server prisma:deploy",
     "db:studio": "pnpm --filter @flicke/server prisma:studio"
   },
   "devDependencies": {

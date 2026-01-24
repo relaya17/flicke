@@ -1,8 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticate } from '../middleware/auth.js';
 import type { ApiResponse, User, PublicUser, Flick, FlickCategory } from '@flicke/shared-types';
+
+/** Shape of flick from findMany with include creator { id, username, avatarUrl, trustLevel } */
+type FlickWithCreator = Prisma.FlickGetPayload<{
+  include: { creator: { select: { id: true; username: true; avatarUrl: true; trustLevel: true } } };
+}>;
 
 const updateProfileSchema = z.object({
   username: z.string().min(3).max(30).regex(/^[a-zA-Z0-9_]+$/).optional(),
@@ -91,7 +97,7 @@ export async function userRoutes(server: FastifyInstance): Promise<void> {
 
     const response: ApiResponse<Flick[]> = {
       success: true,
-      data: flicks.map((flick) => ({
+      data: flicks.map((flick: FlickWithCreator) => ({
         id: flick.id,
         title: flick.title,
         description: flick.description,
@@ -191,7 +197,7 @@ export async function userRoutes(server: FastifyInstance): Promise<void> {
 
     const response: ApiResponse<Flick[]> = {
       success: true,
-      data: flicks.map((flick) => ({
+      data: flicks.map((flick: FlickWithCreator) => ({
         id: flick.id,
         title: flick.title,
         description: flick.description,

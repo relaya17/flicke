@@ -36,12 +36,20 @@ flicke-project/
 pnpm install
 ```
 
-### 2. סנכרון מסד נתונים
+### 2. מסד נתונים (PostgreSQL)
+
+הפרויקט משתמש ב-PostgreSQL (תואם Neon, Supabase וכו').
+
+**פיתוח מקומי** – הרץ PostgreSQL (Docker/מקומי) או השתמש ב-Neon בחינם, והגדר:
 
 ```bash
-cd apps/server
-npx prisma generate
-npx prisma migrate dev --name init
+# apps/server/.env
+DATABASE_URL="postgresql://..."
+```
+
+```bash
+pnpm db:generate
+pnpm db:migrate   # יצירת/עדכון טבלאות
 ```
 
 ### 3. הרצת הפרויקט
@@ -99,13 +107,30 @@ cd apps/web && pnpm run dev
 
 ### Server (`apps/server/.env`)
 
+העתק מ־`apps/server/.env.example` ומלא ערכים. דוגמה:
+
 ```env
-PORT=7607
-HOST=0.0.0.0
-NODE_ENV=development
-DATABASE_URL="file:./prisma/dev.db"
-JWT_ACCESS_SECRET=your-secret-here
-JWT_REFRESH_SECRET=your-refresh-secret-here
+DATABASE_URL="postgresql://user:pass@host:5432/db?sslmode=require"
+JWT_ACCESS_SECRET=your-secret-min-32-chars
+JWT_REFRESH_SECRET=your-refresh-secret-min-32-chars
+CORS_ORIGIN=http://localhost:3000
+```
+
+### Deploy ל-Vercel
+
+ב־Vercel → Project → Settings → Environment Variables הוסף:
+
+| משתנה | חובה | תיאור |
+|--------|------|-------|
+| `DATABASE_URL` | ✅ | חיבור PostgreSQL (Neon/Supabase וכו') |
+| `JWT_ACCESS_SECRET` | ✅ | סוד ל-access token |
+| `JWT_REFRESH_SECRET` | ✅ | סוד ל-refresh token |
+| `CORS_ORIGIN` | ✅ | מקורות מותרים (למשל `https://your-web.vercel.app`) |
+
+אחרי ההגדרה, הרץ **פעם אחת** מיגרציות על המסד:
+
+```bash
+DATABASE_URL="postgresql://..." pnpm db:deploy
 ```
 
 ### Mobile (`apps/mobile/.env`)
@@ -152,15 +177,20 @@ pnpm run lint
 ### הוספת Migration חדש
 
 ```bash
-cd apps/server
-npx prisma migrate dev --name your_migration_name
+pnpm db:migrate
+# או: cd apps/server && npx prisma migrate dev --name your_migration_name
+```
+
+### הרצת מיגרציות (production / Vercel)
+
+```bash
+DATABASE_URL="postgresql://..." pnpm db:deploy
 ```
 
 ### צפייה ב-Database
 
 ```bash
-cd apps/server
-npx prisma studio
+pnpm db:studio
 ```
 
 ## 🤝 תרומה לפרויקט

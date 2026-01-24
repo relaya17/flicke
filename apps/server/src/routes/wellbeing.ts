@@ -4,6 +4,18 @@ import { prisma } from '../lib/prisma.js';
 import { authenticate } from '../middleware/auth.js';
 import type { ApiResponse, WellbeingSession, WellbeingSettings, SafeSpaceResource } from '@flicke/shared-types';
 
+/** Shape of SafeSpaceResource from prisma.safeSpaceResource.findMany */
+interface SafeSpaceResourceRow {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  url: string | null;
+  phoneNumber: string | null;
+  isEmergency: boolean;
+  countryCode: string;
+}
+
 const updateSettingsSchema = z.object({
   reminderInterval: z.number().min(5).max(120).optional(),
   dailyLimit: z.number().min(15).max(480).nullable().optional(),
@@ -210,7 +222,7 @@ export async function wellbeingRoutes(server: FastifyInstance): Promise<void> {
 
     const response: ApiResponse<SafeSpaceResource[]> = {
       success: true,
-      data: resources.map((r) => ({
+      data: resources.map((r: SafeSpaceResourceRow) => ({
         id: r.id,
         title: r.title,
         description: r.description,

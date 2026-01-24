@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm install --prefix=../..",
+  "buildCommand": "cd ../.. && pnpm exec prisma generate --schema=apps/server/prisma/schema.prisma && pnpm exec turbo run build --filter=@flicke/server"
+}

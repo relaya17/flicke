@@ -2,14 +2,45 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authenticate } from '../middleware/auth.js';
-import type { 
-  ApiResponse, 
-  AdminStats, 
+import type {
+  ApiResponse,
+  AdminStats,
   ModerationQueueItem,
   Report,
   ReportStatus,
   FlickCategory,
 } from '@flicke/shared-types';
+
+/** Report fields we use when mapping from Prisma */
+interface ReportRow {
+  id: string;
+  flickId: string;
+  userId: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  resolvedAt: Date | null;
+  resolvedById: string | null;
+  createdAt: Date;
+}
+
+/** Flick with creator and reports from moderation findMany */
+interface FlickWithCreatorAndReports {
+  id: string;
+  title: string;
+  description: string | null;
+  videoUrl: string;
+  thumbnailUrl: string | null;
+  category: string;
+  isSafe: boolean;
+  viewCount: number;
+  appreciationCount: number;
+  creatorId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  creator: { id: string; username: string; avatarUrl: string | null; trustLevel: string };
+  reports: ReportRow[];
+}
 
 const resolveReportSchema = z.object({
   status: z.enum(['RESOLVED', 'REJECTED']),
@@ -108,7 +139,7 @@ export async function adminRoutes(server: FastifyInstance): Promise<void> {
       orderBy: { createdAt: 'desc' },
     });
 
-    const queueItems: ModerationQueueItem[] = flicksWithReports.map((flick) => ({
+    const queueItems: ModerationQueueItem[] = flicksWithReports.map((flick: FlickWithCreatorAndReports) => ({
       flick: {
         id: flick.id,
         title: flick.title,
@@ -129,7 +160,7 @@ export async function adminRoutes(server: FastifyInstance): Promise<void> {
         createdAt: flick.createdAt,
         updatedAt: flick.updatedAt,
       },
-      reports: flick.reports.map((r) => ({
+      reports: flick.reports.map((r: ReportRow) => ({
         id: r.id,
         flickId: r.flickId,
         userId: r.userId,
@@ -299,7 +330,7 @@ export async function adminRoutes(server: FastifyInstance): Promise<void> {
 
     const response: ApiResponse<Report[]> = {
       success: true,
-      data: reports.map((r) => ({
+      data: reports.map((r: ReportRow) => ({
         id: r.id,
         flickId: r.flickId,
         userId: r.userId,
