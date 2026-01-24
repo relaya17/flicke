@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "cd ../.. && pnpm install",
-  "buildCommand": "cd ../.. && pnpm --filter @flicke/shared-types run build && pnpm --filter @flicke/web run build"
+  "buildCommand": "cd ../.. && pnpm --filter @flicke/shared-types run build && pnpm --filter @flicke/web run build",
+  "framework": "nextjs"
 }
