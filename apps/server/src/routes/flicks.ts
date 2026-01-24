@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import type {
@@ -12,10 +11,16 @@ import type {
   isFlickCategory,
 } from '@flicke/shared-types';
 
-/** Prisma Flick with creator (username, avatarUrl) for feed query */
-type FlickWithCreatorForFeed = Prisma.FlickGetPayload<{
-  include: { creator: { select: { username: true; avatarUrl: true } } };
-}>;
+/** Shape of flick from feed findMany (include creator { username, avatarUrl }) */
+interface FlickWithCreatorForFeed {
+  id: string;
+  title: string;
+  videoUrl: string;
+  thumbnailUrl: string | null;
+  category: string;
+  appreciationCount: number;
+  creator: { username: string; avatarUrl: string | null };
+}
 
 const VALID_CATEGORIES: FlickCategory[] = ['FOOD', 'KIDS', 'FAMILY', 'LGBTQ', 'HELP', 'GENERAL'];
 
